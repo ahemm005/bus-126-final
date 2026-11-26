@@ -1,0 +1,20 @@
+merged = merge(coach, tpr, by = "Date")
+
+plot(merged$Close.Last, merged$Pop)
+#positively correlated?
+
+
+initialplot = ggplot(merged, aes(Coach, Close.Last)) +
+  geom_point() +
+  geom_smooth(method = "lm", formula = y~ x+I(x^2))
+initialplot
+
+initiallmmodel = lm(Close.Last ~ Coach + I((Coach)^2), data = merged)
+summary(initiallmmodel)
+#Highest R2 ^^^
+initiallmmodel2 = lm(Close.Last ~ I(Coach)^2, data = merged)
+summary(initiallmmodel2)
+initiallmmodel3 = lm(Close.Last ~ Coach, data = merged)
+summary(initiallmmodel3)
+
+merged$change = merged$Open - merged$Close.Last
