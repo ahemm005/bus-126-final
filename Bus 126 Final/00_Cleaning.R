@@ -10,7 +10,7 @@ library(tidyr)
 
 #_____________________________________________________________________
 
-tpr <- read.csv("HistoricalData_1792605255486.csv")
+tpr = read.csv("HistoricalData_1792605255486.csv")
 
 tpr$Date = as.Date(tpr$Date, format = "%m/%d/%Y")
 tpr$Close.Last = as.numeric(

@@ -1,6 +1,6 @@
 merged = read.csv("Stock&Pop")
 
-plot(merged$Close.Last, merged$Pop)
+plot(merged$Close.Last, merged$Pop, xlab = "Closing Stock Price ($)", ylab = "Google Trends Popularity", main = "Popularity & Stock Price" )
 #positively correlated, but check time-trend
 
 ggplot(merged, aes(x = Close.Last, y = Pop, color = Date)) +
@@ -29,6 +29,9 @@ ggplot(merged, aes(x = Pop_Change, y = Ret5d * 100, color = as.Date(Date))) +
   theme_minimal()
 #Check by percentage changes over time
 #NOT A GOOD PREDICTOR!!!
+#too slight of a regression line, plus it still encompasses 0
+#usually a -5 to 5 change in popularity while big swings in return
+#Time completely mixed together, confirms upward trend & not correlation
 
 summary(lm(Ret5d ~ Pop_Change, data = merged))
-#Horrible predictor
+#Horrible predictors, look at other variables?
