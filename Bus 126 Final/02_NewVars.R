@@ -44,6 +44,4 @@ vif(lm(weekvol ~ Pop + conf, data = merged))
 summary(lm(weekvol ~ Pop + conf + abs(weekret), data = merged))
 
 #Most predictive data, highest R^2 while also being significant!
-#All stat sig except pop, but the p-val is higher without it
-
-
+#All stat sig except pop, but the p-val is higher with it

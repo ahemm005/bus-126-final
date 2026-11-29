@@ -3,6 +3,9 @@ merged = read.csv("Stock&Pop")
 #Seasonality?
 #___________________________________________________________
 
+plot(merged$Date, merged$weekvol, xlab = "Date", ylab = "% change in stock price over a week", main = "Change in stock price over time")
+#shows probable seasonality
+
 anova(
   lm(weekvol ~ Pop + conf + abs(weekret), data = merged),
   lm(weekvol ~ Pop + conf + abs(weekret) + factor(format(Date, "%m")), data = merged)
