@@ -8,13 +8,23 @@ merged = read.csv("Stock&Pop")
 # TRENDS AFFECTING TRADING VOLUME
 
 plot(merged$weekvol, merged$Pop, xlab = "Sum of Trading Volume over a week", ylab = "Google Trends Popularity", main = "Popularity & Trading Volume")
-#Very obviously not linear, and no relationship. try log?
-plot(log(merged$weekvol), merged$Pop, xlab = "Trading Volume over a week", ylab = "Google Trends Popularity", main = "Popularity & Trading Volume" )
-#still no correlation. run regression
+#Very slight relationship maybe? check line & methods
+
+plot(Pop ~ weekvol, data = merged, xlab = "Sum of Trading Volume over a week", ylab = "Google Trends Popularity", main = "Popularity & Trading Volume")
+curve(
+  predict(lm(Pop ~ weekvol, data = merged),
+          newdata = data.frame(weekvol = x)),
+  add = TRUE,
+  col = "red",
+  lwd = 2
+)
 
 summary(lm(weekvol ~ Pop, data = merged))
+#strongest relationship is linear
 #relationship statistically significant, but has no major explanatory power
-#Add more variables to have more explaintory power!
+#explanation could be that less people buying/selling when a company does well, brand stability
+
+#Add more variables to have more explanatory power!
 
 #_____________________________________________________________________
 
@@ -31,8 +41,5 @@ vif(lm(weekvol ~ Pop + conf, data = merged))
 #Therefore, Pop is stat sig until CCI is accounted for.
 #Negative relationship might be due to "trading up" when better financially
 
-#_____________________________________________________________________
-
-summary(lm(weekvol ~ conf, data = merged))
-#More stat sig when it's only conf, but doesn't explain much more
+#Most predictive data, highest R^2 while also being significant
 
