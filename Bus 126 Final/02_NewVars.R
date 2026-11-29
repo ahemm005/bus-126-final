@@ -1,11 +1,7 @@
 merged = read.csv("Stock&Pop")
 
-#Composite consumer confidence?
-#Trends affecting trading VOLUME
-
 #_____________________________________________________________________
-
-# TRENDS AFFECTING TRADING VOLUME
+# TRENDS DATA
 
 plot(merged$weekvol, merged$Pop, xlab = "Sum of Trading Volume over a week", ylab = "Google Trends Popularity", main = "Popularity & Trading Volume")
 #Very slight relationship maybe? check line & methods
@@ -27,6 +23,7 @@ summary(lm(weekvol ~ Pop, data = merged))
 #Add more variables to have more explanatory power!
 
 #_____________________________________________________________________
+#CCI
 
 summary(lm(weekvol ~ Pop + conf, data = merged))
 #confidence is stat sig! but now pop isn't... overlap in variables?! check correlation.
@@ -41,5 +38,12 @@ vif(lm(weekvol ~ Pop + conf, data = merged))
 #Therefore, Pop is stat sig until CCI is accounted for.
 #Negative relationship might be due to "trading up" when better financially
 
-#Most predictive data, highest R^2 while also being significant
+#_____________________________________________________________________
+#ABS WEEK RETURN
+
+summary(lm(weekvol ~ Pop + conf + abs(weekret), data = merged))
+
+#Most predictive data, highest R^2 while also being significant!
+#All stat sig except pop, but the p-val is higher without it
+
 

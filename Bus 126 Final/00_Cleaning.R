@@ -15,6 +15,12 @@ library(car)
 tpr = read.csv("HistoricalData_1792605255486.csv")
 #Stock data
 
+tpr$Week <- lubridate::floor_date(tpr$Date, "week")
+tpr$weekret <- ave(
+  tpr$Close.Last, tpr$Week,
+  FUN = function(x) (tail(x, 1) - x[1]) / x[1]
+)
+
 tpr$Date = as.Date(tpr$Date, format = "%m/%d/%Y")
 tpr$Close.Last = as.numeric(
   gsub("[$,]","",tpr$Close.Last)
@@ -74,8 +80,8 @@ merged = merged %>%
   mutate(
     Pop_Change = Pop - lag(Pop, 1), 
     #change in pop per week
-    Ret5d = (lead(Close.Last, 1) - Close.Last) / Close.Last 
-    #stock gain/loss over 5 days
+    Ret5d = (lead(Close.Last, 5) - Close.Last) / Close.Last 
+    #% stock gain/loss over 5 days
   )
 
 merged = merged %>%
