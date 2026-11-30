@@ -4,11 +4,17 @@ installed.packages("dplyr")
 install.packages("tidyverse")
 install.packages("tidyr")
 install.packages("car")
+install.packages("sandwich")
+install.packages("lmtest")
+install.packages("modelsummary")
 library(ggplot2)
 library(dplyr)
 library(tidyverse)
 library(tidyr)
 library(car)
+library(sandwich)
+library(lmtest)
+library(modelsummary)
 
 #_____________________________________________________________________
 
