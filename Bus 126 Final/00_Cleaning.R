@@ -100,6 +100,6 @@ merged = merged %>%
 
 #_____________________________________________________________________
 
-write.csv(merged, "Stock&Pop", row.names = FALSE)
+write.csv(merged, "Stock&Pop.csv", row.names = FALSE)
 
 #_____________________________________________________________________

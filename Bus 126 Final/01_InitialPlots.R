@@ -1,4 +1,4 @@
-merged = read.csv("Stock&Pop")
+merged = read.csv("Stock&Pop.csv")
 
 plot(merged$Close.Last, merged$Pop, xlab = "Closing Stock Price ($)", ylab = "Google Trends Popularity", main = "Popularity & Stock Price" )
 #positively correlated, but check time-trend

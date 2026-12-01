@@ -1,4 +1,4 @@
-merged = read.csv("Stock&Pop")
+merged = read.csv("Stock&Pop.csv")
 
 #_____________________________________________________________________
 # TRENDS DATA
