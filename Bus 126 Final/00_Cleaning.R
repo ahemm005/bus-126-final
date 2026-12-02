@@ -7,6 +7,7 @@ install.packages("car")
 install.packages("sandwich")
 install.packages("lmtest")
 install.packages("modelsummary")
+install.packages("stargazer")
 library(ggplot2)
 library(dplyr)
 library(tidyverse)
@@ -15,6 +16,7 @@ library(car)
 library(sandwich)
 library(lmtest)
 library(modelsummary)
+library(stargazer)
 
 #_____________________________________________________________________
 

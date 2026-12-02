@@ -1,0 +1,213 @@
+---
+title: "Group 13 Final Project"
+output:
+  pdf_document: default
+  html_document:
+    df_print: paged
+date: "2026-12-01"
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(
+  echo = TRUE,
+  warning = FALSE,
+  message = FALSE
+  )
+packages <- c("ggplot2", "dplyr", "tidyverse", "tidyr", "car", "sandwich", "lmtest", "modelsummary", "stargazer")
+installed <- packages %in% rownames(installed.packages())
+if (any(!installed)) {
+  install.packages(packages[!installed], repos = "https://r-project.org")
+}
+invisible(lapply(packages, library, character.only = TRUE))
+```
+
+------------------------------------------------------------------------
+GITHUB LINK : https://github.com/ahemm005/bus-126-final.git
+------------------------------------------------------------------------
+
+## FINDING, CLEANING, AND CALLING DATA
+
+I started by gathering the data from 3 sources: Google Trends (Coach interest), NASDAQ (TPR stock), and FREDS (CCI INDEX). The main cleaning that was done was changing characters into numerics, lagging dates, and getting rid of \$ signs. Additionally, in the data sets I made columns that weren't initially there. The columns I made are weekvol (weekly summation of volume traded), weekret (weekly return on the stock tpr), Pop_Change (change in population per week), and Ret5d (percent stock gain/loss over 5 days). When all the columns were made and the dates aligned, I merged the 3 datasets into a single dataset, "merged", and then wrote that dataset into a csv - so I wouldn't have to do all the cleaning in this document (you're welcome).
+
+```{r}
+merged = read.csv("Stock&Pop.csv")
+merged$Date = as.Date(merged$Date)
+```
+
+------------------------------------------------------------------------
+
+## INITIAL PLOTS AND ANALYSIS
+
+Initially, our business question was "Can popularity analyzed through Trend models help predict stock volatility (along with other variables)?". So I made the initial graph to see if there was any correlation:
+
+```{r}
+plot(merged$Close.Last, merged$Pop, xlab = "Closing Stock Price ($)", ylab = "Google Trends Popularity", main = "Popularity & Stock Price" )
+
+```
+
+There does appear to be a little bit of correlation, but considering that stocks usually appreciate over time, and brands such as coach get more popular as time goes on, I made another graph that shows the points in different colors depending on the date.
+
+```{r}
+ggplot(merged, aes(x = Close.Last, y = Pop, color = Date)) +
+  geom_point(alpha = 0.75, size = 2.5) +
+  scale_color_date(low = "#f0b1ce", high = "#694555", name = "Date") +
+  labs(
+    title = "Google Trends Popularity vs. Stock Price Over Time",
+    x = "Closing Stock Price ($)",
+    y = "Google Trends Popularity"
+  ) +
+  theme_minimal()
+```
+
+This graph shows a completely different story, that these two don't seem to have a large correlation outside of the fact they grow as time goes on. This graph has become victim to the time-trend effect, but just to be sure I'll make one more graph to see the changes in popularity by the changes in stock price (percentage changes over time).
+
+```{r}
+ggplot(merged, aes(x = Pop_Change, y = Ret5d * 100, color = as.Date(Date))) +
+  geom_hline(yintercept = 0, linetype = "dashed", color = "gray50") +
+  geom_vline(xintercept = 0, linetype = "dashed", color = "gray50") +
+  geom_point(alpha = 0.75, size = 2.5) +
+  geom_smooth(method = "lm", se = TRUE, color = "black", linewidth = 0.8) +
+  scale_color_date(low = "#f0b1ce", high = "#694555", name = "Date") +
+  labs(
+    title = "Do Search Spikes Predict Next Week's Stock Return?",
+    x = "Weekly Change in Google Trends Popularity",
+    y = "Next Week's Stock Return (%)"
+  ) +
+  theme_minimal()
+```
+
+The regression line is too slight, and the shaded region still encompasses the horizontal axis. changes in popularity range mostly from -5 to 5 while changes in stock return are much higher. One last check to is the regression model.
+
+```{r}
+summary(lm(Ret5d ~ Pop_Change, data = merged))
+```
+
+This basically hammers the nail in the coffin for this. If theres correlation it's incredibly slight. This could be to many actors going into stock prices, making it very difficult to predict. No matter the reason, this means that we have to look at other variables and a new prediction variable.
+
+------------------------------------------------------------------------
+
+## NEW PREDICTION AND VARIABLES
+
+Since stock price didn't end up working out, I figured that maybe volume of stocks traded could be a little easier to make a regression equation for. Simple graph to check for correlation.
+
+```{r}
+plot(Pop ~ weekvol, data = merged, xlab = "Sum of Trading Volume over a week", ylab = "Google Trends Popularity", main = "Popularity & Trading Volume")
+curve(
+  predict(lm(Pop ~ weekvol, data = merged),
+          newdata = data.frame(weekvol = x)),
+  add = TRUE,
+  col = "red",
+  lwd = 2
+)
+```
+
+Since it doesn't make sense for volume to have a time-trend effect, don't need to check this against time. There seems to be a negative realtionship (even if small), so check regressions to see which model is more predictive.
+
+```{r}
+imodlin = lm(weekvol ~ Pop, data = merged)
+imodlog = lm(weekvol ~ log(Pop), data = merged)
+stargazer(imodlin, imodlog, type = "text", digits = 2, header = FALSE)
+```
+
+The regression results show that the linear model is more predictive than the lin-log model.
+
+#CCI INDEX
+
+Another variable that could affect trading volume is the Consumer Confidence Index. This measures consumer optimisim/pessimism about the current economy, which ultimately affects spending and luxury items. Since it's nearly impossible to graph an equation with multiple inputs, from here on out it'll mainly just be regression equations.
+
+```{r}
+summary(lm(weekvol ~ Pop + conf, data = merged))
+```
+
+The r\^2 jumped up to 5.2%! However, with the confidence varaible included in the equation, the popularity coefficient lost its significance. This could suggest multicollinearity, so I will test that just in case.
+
+```{r}
+cor.test(merged$Pop, merged$conf, use = "complete.obs")
+vif(lm(weekvol ~ Pop + conf, data = merged))
+```
+
+Negatively correlated, but no multicollinearity (the number under Pop and conf is \~1). This means that popularity increases when CCI is usually on a decline. This could be explained by the fact that Coach is an accessable luxury brand, not something like Gucci or Saint Laurent. That mbeing said, when the consumer confidence increases people might direct their money to other more luxury brands instead of coach. Either way, both of these coefficients increase the r\^2 and decrease the p-val.
+
+#ABSOLUTE WEEKLY RETURN
+
+Another variable that could predict variation is absolute weekly return of stocks, or the gain/loss of a stock in a single week. Because the predicted variale is an absolute value, I also made this variable an absolute value
+
+```{r}
+summary(lm(weekvol ~ Pop + conf + abs(weekret), data = merged))
+```
+
+This model proves to be the most predictive one yet with an r\^2 of \~20% and a VERY low p-value!
+
+Although 20% isn't very high, at the end of the day we're talking about stocks, something that is highly volatile and likely to change due to a plethora of reasons.
+
+------------------------------------------------------------------------
+
+## SEASONALITLY
+
+To check for seasonality, I decided to make a simple plot of stock volume over time
+```{r}
+plot(merged$Date, merged$weekvol, xlab = "Date", ylab = "% change in stock price over a week", main = "Change in stock price over time")
+```
+This graph shows a possible slight seasonality at the end of every fiscal year. To investigate this further, what I did was create a regression model with dummy variables of every month of the year, except January. 
+```{r}
+summary(lm(weekvol ~ Pop + conf + abs(weekret) + factor(format(Date, "%m")), data = merged))
+model = lm(log(weekvol) ~ Pop + conf + abs(weekret) + factor(format(Date, "%m")), data = merged)
+```
+This model has shown to be the most predictive, with an r^2 of ~24% and a still-low p-value. All the months contribute to the predictability of the model, the most predictive being August and December.
+
+------------------------------------------------------------------------
+
+#LINE TEST
+
+Any predictive model has to be able to pass the line test. So, I put my regression model up to the test.
+```{r}
+plot(lm(weekvol ~ Pop + conf + abs(weekret) + factor(format(Date, "%m")), data = merged))
+acf(residuals(model))
+```
+Turns out, this model doesn't pass ANY of the four tests. We can see from the really apparent right tail on the Q-Q graph that it doesn't pass linearity. Additionally, the residuals-fitted graph shows strong heteroskedasticity and volume spikes. Lastly, the bars in the independence test rises above the blue line due to high-volume weeks spilling over into the next weeks - directly violating independence. 
+The first way I began fixing this was to use a log transformation, in order to compress some of the larger values and spread out the crowded smaller ones.
+```{r}
+plot(lm(log(weekvol) ~ Pop + conf + abs(weekret) + factor(format(Date, "%m")), data = merged))
+summary(model)
+```
+Wow! All of the variable showed significant (except some months) after the log transformation. Also, the log transformation fixed 3 of the failed tests, as we can see by the now-fixed residuals vs fitted and the Q-Q graphs. Additionally, by looking at the regression model for our new, fixed equation, we can tell that we made the right decision because the r^2 is no ~30% (adjusted at ~26).
+However, the Independence test is still failed.
+What we can do to fix this is apply a Newey-West model to adjust the standard errors for the extra uncertainty. The standards OLS overestimates the p-val, so Newey-West brings it down while also keeping it reasonable. 
+```{r}
+coeftest(model, vcov = NeweyWest(model))
+seasonality_row <- data.frame(
+  term = "Month Controls",
+  `Standard OLS` = "Yes",
+  `Newey-West Adjusted` = "Yes (Aug, Nov & Dec**)",
+  check.names = FALSE
+)
+
+nw_se <- sqrt(diag(NeweyWest(model)))
+
+stargazer(
+  model, model,
+  se = list(NULL, nw_se),
+  column.labels = c("Standard OLS", "Newey-West Adjusted"),
+  omit = "factor",
+  add.lines = list(c("Month Controls", "Yes", "Yes (Aug, Nov & Dec**)")),
+  title = "Adjusting for Weekly Autocorrelation (Newey-West HAC)",
+  type = "text",
+  digits = 3,
+  header = FALSE
+)
+
+```
+Great! Newey-West kept all of the coefficients, changing only the p-values for the variables. Despite that, the model is still highly significant and fully fixed!
+
+------------------------------------------------------------------------
+
+## CONCLUSION
+
+Our final model shows to be: 
+
+weekvol = exp( 16.1441 - .0052(pop) + .0061(conf) + 3.3401(|weekret|)
+          + .1572(Feb) + .1601(March) + .0942(April) + .1562(May)
+          + .0268(June) - .1204(July) + .2098(August) + .0809(September)
+          - .0366(October) + .2381(November) + .2799(December) )
+          
+

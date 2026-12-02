@@ -1,4 +1,5 @@
 merged = read.csv("Stock&Pop.csv")
+merged$Date = as.Date(merged$Date)
 
 #_____________________________________________________________________
 # TRENDS DATA
